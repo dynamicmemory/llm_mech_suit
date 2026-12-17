@@ -1,7 +1,6 @@
 #pragma once 
 
 #include "types.hpp"
-// #include "chat_types.hpp"
 #include "chat_model.hpp"
 
 #include <vector>

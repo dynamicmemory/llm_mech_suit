@@ -5,4 +5,15 @@ with open source models?
 
 ## TODOs
 
-- Write the todo list.
+- Write the todo proper list.
+- Complete agent loop
+- Add tool calls 
+- RAG system
+- Context management
+- Sandboxing and code execution
+- Planning 
+- Memories
+- Session management
+- System callbacks
+- Multi agents 
+- And much, much more
