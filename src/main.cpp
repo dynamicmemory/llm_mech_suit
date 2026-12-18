@@ -1,7 +1,6 @@
-#include <iostream>
-
-#include "chat_types.hpp"
 #include "agent.hpp"
+
+#include <iostream>
 
 void run_loop(Agent &agent);
 
@@ -27,13 +26,11 @@ void run_loop(Agent &agent) {
 
         Message msg = {"user", input};
         messages.push_back(msg);
-        ModelRequest req = {messages};
-        ModelResponse res = agent.run(msg);
+        AgentResult result = agent.run(msg);
 
-        if (!res.contents.empty()) {
-            for (auto const &msg : res.contents)
-                if (auto const *m = std::get_if<Message>(&msg))
-                    std::cout << "[" << m->role << "] >> " << m->content << '\n';
+        if (result.error == std::nullopt) {
+            std::cout << "[" << result.response.role 
+                      << "] >> " << result.response.content << '\n';
         }
         else { 
             std::cout << "Agents reply was empty.\n";

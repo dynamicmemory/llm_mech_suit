@@ -11,7 +11,7 @@ enum class chat_error { FAILURE, SUCCESS };
  str - role, 
  str - content 
 */
-struct ChatMessage {
+struct Message {
     std::string role;
     std::string content;
 };
@@ -20,8 +20,8 @@ struct ChatMessage {
  Params:
  vector(chatmessage) - messages 
 */
-struct ChatRequest {
-    std::vector<ChatMessage> messages;
+struct ModelRequest {
+    std::vector<Message> messages;
 };
 
 /* 
@@ -29,7 +29,7 @@ struct ChatRequest {
  vector(chatmessage) - content,
  optional(str) - error
 */
-struct ChatResponse {
-    std::vector<ChatMessage> contents;
+struct ModelResponse {
+    std::vector<Message> contents;
     std::optional<std::string> error;
 };

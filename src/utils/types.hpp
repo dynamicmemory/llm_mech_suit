@@ -54,7 +54,7 @@ using PayloadItem = std::variant<Message, ToolCall, ToolResult>;
  vector(chatmessage) - messages 
 */
 struct ModelRequest {
-    std::vector<Message> messages;
+    std::vector<PayloadItem> contents;
 };
 
 /* 

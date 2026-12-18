@@ -9,28 +9,102 @@ Agent::Agent() : model(std::make_unique<OllamaChatModel>()) {}
 // Used when a specific llm is provided 
 Agent::Agent(std::unique_ptr<ChatModel> model) : model(std::move(model)) {}
 
-ModelResponse Agent::run(const Message &msg) {
+// TODO: AgentResult may be redundant atm
+AgentResult Agent::run(const Message &msg) {
+    AgentResult result;
+
     // Append users message to the agents chat history 
-    history.push_back(msg);
+    context.history.push_back(msg);
      
-    // Build a request, adding all message history so far 
-    ModelRequest request; 
-    request.messages = history;
-
     // TODO: Add pre llm context control like summarization, compact, etc
+    // prepare_blah_blah()
 
-    // Send request to the llm
-    ModelResponse response = model->generate(request);
+    // TODO: Check history for already retrieved or generated response to just 
+    //       instantly return without needing the llm
 
-    // TODO: Handle what should happen on normal chat error
-    if (!response.error.has_value())
-        for (const PayloadItem &item: response.contents)
-            if (const auto *message = std::get_if<Message>(&item))
-                history.push_back({message->role, message->content});
+    // TODO: Temp stopping condition
+    while (context.model_calls <= 0) { 
+        step();
+    }
 
-    return response;
+    // TODO: Extract final result, handle error, return 
+    result.response = extract_response();
+
+    // TODO: This is busted, we must reset modelcalls and state each time we call 
+    //       run... not good 
+    context.model_calls = 0;
+    return result;
 }
+
+/* Builds the user request for the LLM using all available history information*/
+ModelRequest Agent::prepare_request() {
+    ModelRequest request;
+
+    // TODO: goes through history and builds request for the llm, currently just 
+    //       send the whole conversation until rag/compaction/summaries/memories/etc
+    request.contents = this->context.history;
+
+    return request;
+}
+
+/* Get the final message returned from the LLM once it has finished answering*/
+Message Agent::extract_response() {
+    for (auto it=context.history.rbegin(); it!=context.history.rend(); ++it) {
+        if (const auto *message = std::get_if<Message>(&*it))
+            if (message->role == "assistant")
+                return *message;
+    }
+    return {};
+}
+
+/* One step in the agent loop */
+void Agent::step() {
+    // Thinks
+    ModelRequest request = prepare_request();
+    ModelResponse response = think(request);
+    context.increment_calls();
+
+    // TODO: Check if a tool call or result or message or finished? returned
+    //       for now no tools are implemented so just call act as passthru
+    // Acts
+    // if (toolcall)
+        act(response);
+
+    // TODO: If act returns an error... hmmm we need to handle that, currently 
+    ///      act just returns on an error and we wouldnt know.
+}
+
+ModelResponse Agent::think(ModelRequest &request) {
+    // Calls llm to analyze the sitch, and decide next action
+    // Send request to the llm
+    return model->generate(request);
+}
+
+void Agent::act(const ModelResponse &response) {
+    // executes tools selected by llm and gets their results
+    // TODO: Toolcall + whatever else needs acting
+
+    // TODO: Temporary
+    if (response.error.has_value())
+        return;
+
+    for (const auto &item : response.contents)
+        context.history.push_back(item);
+}
+
+bool Agent::is_finished() {
+    // if the agent has answered the question, ran into an error thats unsavable, 
+    // or hit the max limit of calls i.e 100? 1000? ,etc, then true, else false 
+    return true;
+}
+
+// void Agent::setup_tools {
+    // Sets up agent tools that are passed in on agent creation? maps them to 
+    // a dictionary of tools or something like that.
+// }
 
 void Agent::set_model(std::unique_ptr<ChatModel> model) {
     this->model = std::move(model);
 }
+
+

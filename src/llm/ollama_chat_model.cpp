@@ -95,11 +95,23 @@ Json OllamaChatModel::build_request(const ModelRequest &request) {
     // Build the different types of message, i.e toolcalls, etc into the request
 
     // Add the conversation history to the request 
-    for (auto const &message : request.messages)
-        body["messages"].push_back({
-                {"role", message.role},
-                {"content", message.content}
-        });
+    for (auto const &item : request.contents)
+        std::visit([&](const auto &value) {
+            using T = std::decay_t<decltype(value)>;
+
+            if constexpr(std::is_same_v<T, Message>) { 
+                body["messages"].push_back({
+                    {"role", value.role},
+                    {"content", value.content}
+                });
+            }
+            else if constexpr(std::is_same_v<T, ToolCall>) {
+                // TODO: Implement when we have tools
+            }
+            else if constexpr(std::is_same_v<T, ToolResult>) {
+                // TODO: Implement when we have tools
+            }
+        }, item);
 
     if (DEBUG) 
         std::cout << "[build_request]\n" << body.dump(4) << '\n';
