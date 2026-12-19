@@ -23,8 +23,8 @@ AgentResult Agent::run(const Message &msg) {
     //       instantly return without needing the llm
 
     // TODO: Temp stopping condition
-    while (context.model_calls <= 0) { 
-        step();
+    while (result.status == AgentStatus::RUNNING) { 
+        step(result);
     }
 
     // TODO: Extract final result, handle error, return 
@@ -58,7 +58,7 @@ Message Agent::extract_response() {
 }
 
 /* One step in the agent loop */
-void Agent::step() {
+void Agent::step(AgentResult &result) {
     // Thinks
     ModelRequest request = prepare_request();
     ModelResponse response = think(request);
@@ -72,6 +72,10 @@ void Agent::step() {
 
     // TODO: If act returns an error... hmmm we need to handle that, currently 
     ///      act just returns on an error and we wouldnt know.
+    
+    // TODO: Maybe add a toolcall that checks if the prompt was answered? is_finished 
+    //       sets status to finished before return? 
+    result.status = AgentStatus::FINISHED;
 }
 
 ModelResponse Agent::think(ModelRequest &request) {
@@ -92,6 +96,16 @@ void Agent::act(const ModelResponse &response) {
         context.history.push_back(item);
 }
 
+bool Agent::is_final_result() {
+    // TODO: Check if response has a toolcall or toolresult
+    // TODO: Return true if no calls or results 
+    // TODO: Check the calls or results for errors? and return false
+    // TODO: Could just set the AgentResult status to running or whatever instead of bool
+    // TODO: Also add check_complete_tool
+    return true;
+}
+
+// TODO: Marked for removal, replaced by is_final_result()
 bool Agent::is_finished() {
     // if the agent has answered the question, ran into an error thats unsavable, 
     // or hit the max limit of calls i.e 100? 1000? ,etc, then true, else false 

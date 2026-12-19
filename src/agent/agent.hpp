@@ -6,12 +6,14 @@
 #include <vector>
 #include <memory>
 
+enum class AgentStatus{ RUNNING, FINISHED, FAILED };
+
 struct AgentResult {
     // std::vector<ModelResponse> responses;
     // std::vector<PayloadItem> output;
     Message response;
+    AgentStatus status = AgentStatus::RUNNING;
     std::optional<std::string> error;
-    bool finished = false;
 };
 
 struct AgentContext {
@@ -34,12 +36,13 @@ public:
 private:
     void setup_tools();
 
-    void step();
+    void step(AgentResult &result);
     ModelResponse think(ModelRequest &request);
     void act(const ModelResponse &response);
 
     ModelRequest prepare_request();
     Message extract_response();
+    bool is_final_result();
     bool is_finished();
 
     std::unique_ptr<ChatModel> model;

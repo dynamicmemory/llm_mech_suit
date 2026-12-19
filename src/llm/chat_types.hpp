@@ -21,7 +21,7 @@ struct Message {
  vector(chatmessage) - messages 
 */
 struct ModelRequest {
-    std::vector<Message> messages;
+    std::vector<Message> contents;
 };
 
 /* 
