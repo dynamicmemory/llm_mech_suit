@@ -92,26 +92,66 @@ Json OllamaChatModel::build_request(const ModelRequest &request) {
     body["think"] = false;
     body["messages"] = Json::array();
 
-    // Build the different types of message, i.e toolcalls, etc into the request
+    // Add any system instructions to the request 
+    for (auto const &item : request.instructions)
+        body["messages"].push_back({ {"role", "system"}, {"content", item} });
 
     // Add the conversation history to the request 
     for (auto const &item : request.contents)
         std::visit([&](const auto &value) {
             using T = std::decay_t<decltype(value)>;
-
+            
+            // Add normal messages to the request
             if constexpr(std::is_same_v<T, Message>) { 
                 body["messages"].push_back({
                     {"role", value.role},
                     {"content", value.content}
                 });
             }
+            // Add the tool calls to the request
             else if constexpr(std::is_same_v<T, ToolCall>) {
-                // TODO: Implement when we have tools
+                Json tool_call = {
+                    {"function", {
+                        {"name", value.name}, 
+                        {"arguments", value.arguments}
+                    }}
+                };
+                
+                if (!body["messages"].empty() && body["messages"].back().value("role", "") == "assistant") {
+                    // TODO: Dont know if needed or what to do here???
+                    auto &last_message = body["messages"].back();
+                    if (!last_message.contains("tool_calls"))
+                        last_message["tool_calls"] = Json::array();
+
+                    last_message["tool_calls"].push_back(tool_call);
+                }
+                else {
+                    body["messages"].push_back({
+                        {"role", "assistant"},
+                        {"content", ""},
+                        {"tool_calls", Json::array({tool_call})}
+                    });
+                }
             }
             else if constexpr(std::is_same_v<T, ToolResult>) {
-                // TODO: Implement when we have tools
+                body["messages"].push_back({
+                    {"role", "tool"},
+                    {"tool_name", value.name},
+                    {"content", value.content.empty() ? "" : value.content.front().dump()}
+                });
             }
         }, item);
+
+    if (!request.tools.empty()) {
+        body["tools"] = Json::array();
+
+        for (const auto &tool : request.tools) 
+            body["tools"].push_back(tool->tool_definition());
+    }
+
+    if (request.tool_choice.has_value()) {
+        body["tool_choice"] = *request.tool_choice;
+    }
 
     if (DEBUG) 
         std::cout << "[build_request]\n" << body.dump(4) << '\n';
@@ -119,7 +159,6 @@ Json OllamaChatModel::build_request(const ModelRequest &request) {
     return body;
 }
 
-// TODO: Parse toolcalls
 /* Parses the returning response from the model*/
 ModelResponse OllamaChatModel::parse_response(const Json &response) {
     ModelResponse result;
@@ -135,8 +174,19 @@ ModelResponse OllamaChatModel::parse_response(const Json &response) {
                 message["content"].get<std::string>()
         });
 
-    // Parse tool calls from the model
-    // Store meta data from the response 
+    // Parse toolcalls from model
+    if (message.contains("tool_calls")) {
+        for (const auto &tool_call : message["tool_calls"])
+            result.contents.push_back(
+                ToolCall{
+                    "", 
+                    tool_call.at("function").at("name").get<std::string>(),
+                    tool_call.at("function").at("arguments")
+                }
+            );
+    }
+
+    // TODO: Store meta data from the response like tokens, etc 
 
     return result;
 }

@@ -2,9 +2,12 @@
 
 #include "types.hpp"
 #include "chat_model.hpp"
+#include "base_tool.hpp"
 
 #include <vector>
 #include <memory>
+#include <unordered_map>
+
 
 enum class AgentStatus{ RUNNING, FINISHED, FAILED };
 
@@ -35,6 +38,7 @@ public:
 
 private:
     void setup_tools();
+    void register_tool(std::unique_ptr<BaseTool> tool);
 
     void step(AgentResult &result);
     ModelResponse think(ModelRequest &request);
@@ -46,5 +50,8 @@ private:
     bool is_finished();
 
     std::unique_ptr<ChatModel> model;
+    std::vector<std::unique_ptr<BaseTool>> tools;
+
     AgentContext context;
+    std::unordered_map<std::string, BaseTool*> tool_map;
 };

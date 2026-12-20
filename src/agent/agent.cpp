@@ -2,6 +2,7 @@
 #include "ollama_chat_model.hpp"
 
 #include <utility>
+#include <stdexcept>
 
 // Default llm when none is supplied
 Agent::Agent() : model(std::make_unique<OllamaChatModel>()) {}
@@ -30,9 +31,6 @@ AgentResult Agent::run(const Message &msg) {
     // TODO: Extract final result, handle error, return 
     result.response = extract_response();
 
-    // TODO: This is busted, we must reset modelcalls and state each time we call 
-    //       run... not good 
-    context.model_calls = 0;
     return result;
 }
 
@@ -112,10 +110,17 @@ bool Agent::is_finished() {
     return true;
 }
 
-// void Agent::setup_tools {
-    // Sets up agent tools that are passed in on agent creation? maps them to 
-    // a dictionary of tools or something like that.
-// }
+void Agent::setup_tools() {
+    // Register all tools passed into the agent into its tool map
+    for (const auto &tool : tools) {
+        if (!tool)
+            throw std::invalid_argument("Null tool provided");
+        auto [it, inserted] = tool_map.emplace(tool->tool_name(), tool.get());
+
+        if (!inserted)
+            throw std::invalid_argument("Duplicate tool: " + tool->tool_name());
+    }
+}
 
 void Agent::set_model(std::unique_ptr<ChatModel> model) {
     this->model = std::move(model);

@@ -1,5 +1,7 @@
 #pragma once 
 
+#include "base_tool.hpp"
+
 #include <string>
 #include <vector>
 #include <optional>
@@ -54,7 +56,10 @@ using PayloadItem = std::variant<Message, ToolCall, ToolResult>;
  vector(chatmessage) - messages 
 */
 struct ModelRequest {
+    std::vector<std::string> instructions;
     std::vector<PayloadItem> contents;
+    std::vector<BaseTool*> tools;
+    std::optional<std::string> tool_choice;
 };
 
 /* 

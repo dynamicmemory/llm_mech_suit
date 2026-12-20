@@ -25,6 +25,7 @@ target_include_directories(smith PRIVATE
     src/utils
     src/llm
     src/agent
+    src/tools
 )
 
 # Replace this with own json parser
