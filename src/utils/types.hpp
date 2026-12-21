@@ -1,12 +1,12 @@
 #pragma once 
 
-#include "base_tool.hpp"
-
 #include <string>
 #include <vector>
 #include <optional>
 #include <variant>
 #include <nlohmann/json.hpp>
+
+struct BaseTool;
 
 using Json = nlohmann::json;
 
@@ -69,5 +69,5 @@ struct ModelRequest {
 */
 struct ModelResponse {
     std::vector<PayloadItem> contents;
-    std::optional<std::string> error;
+    std::optional<std::string> error_msg;
 };

@@ -18,6 +18,8 @@ add_executable(smith
     src/llm/ollama_chat_model.cpp
 
     src/agent/agent.cpp
+
+    src/tools/calculator_tool.cpp
 )
 
 target_include_directories(smith PRIVATE 

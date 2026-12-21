@@ -1,5 +1,7 @@
 #include "agent.hpp"
 
+#include "calculator_tool.hpp"
+
 #include <iostream>
 
 void run_loop(Agent &agent);
@@ -8,7 +10,12 @@ void run_loop(Agent &agent);
 int main(void) {
     std::cout << "LLM-Mech-Suit." << '\n';
 
-    Agent agent;
+    std::vector<std::unique_ptr<BaseTool>> tools;
+    tools.push_back(std::make_unique<CalculatorTool>());
+    AgentConfig config; 
+    config.tools = std::move(tools);
+
+    Agent agent(std::move(config));
     run_loop(agent); 
 
     return 0;

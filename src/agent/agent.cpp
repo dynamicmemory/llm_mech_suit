@@ -3,32 +3,60 @@
 
 #include <utility>
 #include <stdexcept>
+#include <iostream>
+
+int AGENT_DEBUG = 0;
 
 // Default llm when none is supplied
-Agent::Agent() : model(std::make_unique<OllamaChatModel>()) {}
+Agent::Agent() : Agent(AgentConfig{}) {}
 
 // Used when a specific llm is provided 
-Agent::Agent(std::unique_ptr<ChatModel> model) : model(std::move(model)) {}
-
-// TODO: AgentResult may be redundant atm
+Agent::Agent(AgentConfig config) : 
+    model(config.model ? std::move(config.model) : std::make_unique<OllamaChatModel>()), 
+    instructions(std::move(config.instructions)),
+    max_steps(std::move(config.max_steps)),
+    tools(std::move(config.tools)) {
+        setup_tools();
+    }
+  
 AgentResult Agent::run(const Message &msg) {
     AgentResult result;
 
     // Append users message to the agents chat history 
     context.history.push_back(msg);
      
-    // TODO: Add pre llm context control like summarization, compact, etc
-    // prepare_blah_blah()
-
     // TODO: Check history for already retrieved or generated response to just 
     //       instantly return without needing the llm
 
-    // TODO: Temp stopping condition
-    while (result.status == AgentStatus::RUNNING) { 
-        step(result);
+    // Main loop for the agent
+    int current_steps = 0;
+    try {
+        while (result.status == AgentStatus::RUNNING) { 
+            if (current_steps >= max_steps) {
+                result.status = AgentStatus::FAILED;
+                result.error = "Maximum agent steps exceeded";
+                break;
+            }
+
+            ++current_steps;
+            step(result);
+
+            if (result.status == AgentStatus::FAILED)
+                break;
+
+            if (is_final_result()) {
+                result.status = AgentStatus::FINISHED;
+                break;
+            }
+        }
+    }
+    catch (const std::exception &e) {
+        result.status = AgentStatus::FAILED;
+        result.error = e.what();
     }
 
-    // TODO: Extract final result, handle error, return 
+    // TODO: After run callbacks (in the future)
+
     result.response = extract_response();
 
     return result;
@@ -38,8 +66,17 @@ AgentResult Agent::run(const Message &msg) {
 ModelRequest Agent::prepare_request() {
     ModelRequest request;
 
-    // TODO: goes through history and builds request for the llm, currently just 
-    //       send the whole conversation until rag/compaction/summaries/memories/etc
+    // Adds agent personal instructions to the model request
+    if (!instructions.empty())
+        request.instructions.push_back(instructions);
+
+    // TODO: Add skills here? (in the future)
+    
+    // Adds all the tools to the model request
+    for (const auto &tool : tools)
+    request.tools.push_back(tool.get());
+
+    // Adds the whole agent message history to the model request
     request.contents = this->context.history;
 
     return request;
@@ -47,67 +84,138 @@ ModelRequest Agent::prepare_request() {
 
 /* Get the final message returned from the LLM once it has finished answering*/
 Message Agent::extract_response() {
-    for (auto it=context.history.rbegin(); it!=context.history.rend(); ++it) {
-        if (const auto *message = std::get_if<Message>(&*it))
-            if (message->role == "assistant")
-                return *message;
-    }
+    if (context.history.empty())
+        return {};
+
+    const auto *message = std::get_if<Message>(&context.history.back());
+
+    if (message && message->role == "assistant")
+        return *message;
+    
     return {};
 }
 
 /* One step in the agent loop */
 void Agent::step(AgentResult &result) {
-    // Thinks
     ModelRequest request = prepare_request();
-    ModelResponse response = think(request);
-    context.increment_calls();
-
-    // TODO: Check if a tool call or result or message or finished? returned
-    //       for now no tools are implemented so just call act as passthru
-    // Acts
-    // if (toolcall)
-        act(response);
-
-    // TODO: If act returns an error... hmmm we need to handle that, currently 
-    ///      act just returns on an error and we wouldnt know.
+    std::optional<ModelResponse> response;
     
-    // TODO: Maybe add a toolcall that checks if the prompt was answered? is_finished 
-    //       sets status to finished before return? 
-    result.status = AgentStatus::FINISHED;
+    // TODO: Pre llm callbacks (not implemented yet)
+
+    // If no callbacks intercepted the request, call the llm 
+    if (!response.has_value()) {
+        if (AGENT_DEBUG) std::cout << "\n[AGENT_DEBUG] Sending request...with " <<
+            request.tools.size() << " tools\n";
+
+
+        response = think(request);
+
+        if (AGENT_DEBUG) std::cout << "[AGENT_DEBUG] Response received.\n" << std::endl;
+    }
+
+    // Check for an error return from the llm, either message or toolcall
+    if (response->error_msg.has_value()) {
+        result.status = AgentStatus::FAILED;
+        result.error = response->error_msg;
+        return;
+    }
+
+    for (const auto &item : response->contents)
+        context.history.push_back(item);
+
+    // Create a vector of tool calls returned from the llm
+    std::vector<ToolCall> tool_calls;
+    for (const auto &item : response->contents)
+        if (const auto *call = std::get_if<ToolCall>(&item)) {
+            if (AGENT_DEBUG) 
+                std::cout << "[LLM] Requested tool: " << call->name << 
+                    " | Arguments: " << call->arguments.dump(2) << '\n';
+
+            tool_calls.push_back(*call);
+        }
+
+    // Execute tools and preseve their results  
+    if (!tool_calls.empty()) {
+        std::vector<ToolResult> results = act(tool_calls);
+
+        if (AGENT_DEBUG) 
+            std::cout << "[AGENT_DEBUG] Executed " << results.size() << " tool calls\n";
+
+        for (const auto &item : results)
+            context.history.push_back(item);
+    }
+    
+    context.increment_calls();
 }
 
+/**/
 ModelResponse Agent::think(ModelRequest &request) {
     // Calls llm to analyze the sitch, and decide next action
     // Send request to the llm
     return model->generate(request);
 }
 
-void Agent::act(const ModelResponse &response) {
+/**/
+std::vector<ToolResult> Agent::act(const std::vector<ToolCall> &tool_calls) {
     // executes tools selected by llm and gets their results
-    // TODO: Toolcall + whatever else needs acting
+    std::vector<ToolResult> results;
 
-    // TODO: Temporary
-    if (response.error.has_value())
-        return;
+    // Search the tool map for the tools 
+    for (const auto &call : tool_calls) {
+        auto it = tool_map.find(call.name);
 
-    for (const auto &item : response.contents)
-        context.history.push_back(item);
+        // Couldnt find the tools name / it doesnt exist
+        if (it == tool_map.end()) {
+            results.push_back({
+                    call.id, 
+                    call.name, 
+                    ToolStatus::FAILURE, 
+                    { Json("Unknown tool: " + call.name) }
+            });
+
+            continue;
+        }
+
+        BaseTool *tool = it->second;
+
+        // TODO: Add tool confirmation if dangerous tool (in the future)
+
+        std::optional<ToolResult> tool_response;
+
+        // TODO: Add before tool callbacks (in the future)
+
+        if (!tool_response.has_value())
+            try {
+                tool_response = tool->execute(call.arguments);
+            }
+            catch (const std::exception &e) {
+                tool_response = ToolResult(
+                        call.id, call.name, 
+                        ToolStatus::FAILURE, 
+                        { Json(e.what()) 
+                });  
+            }
+
+        ToolResult tool_result = std::move(*tool_response);
+        // Preserve the id and name from the original LLM call
+        tool_result.tool_call_id = call.id;
+        tool_result.name = call.name;
+
+        // TODO: After tool callbacks (in the future)
+
+        results.push_back(tool_result);
+    }
+
+    return results;
 }
-
+        
 bool Agent::is_final_result() {
-    // TODO: Check if response has a toolcall or toolresult
-    // TODO: Return true if no calls or results 
-    // TODO: Check the calls or results for errors? and return false
-    // TODO: Could just set the AgentResult status to running or whatever instead of bool
-    // TODO: Also add check_complete_tool
-    return true;
-}
+    if (context.history.empty())
+        return false;
 
-// TODO: Marked for removal, replaced by is_final_result()
-bool Agent::is_finished() {
-    // if the agent has answered the question, ran into an error thats unsavable, 
-    // or hit the max limit of calls i.e 100? 1000? ,etc, then true, else false 
-    return true;
+    const auto *message = std::get_if<Message>(&context.history.back());
+
+    return message && message->role == "assistant";
 }
 
 void Agent::setup_tools() {
@@ -125,5 +233,3 @@ void Agent::setup_tools() {
 void Agent::set_model(std::unique_ptr<ChatModel> model) {
     this->model = std::move(model);
 }
-
-

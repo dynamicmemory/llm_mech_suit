@@ -11,6 +11,13 @@
 
 enum class AgentStatus{ RUNNING, FINISHED, FAILED };
 
+struct AgentConfig {
+    std::unique_ptr<ChatModel> model = nullptr;
+    std::string instructions = "You are a helpful assistant.";
+    int max_steps = 100;
+    std::vector<std::unique_ptr<BaseTool>> tools;
+};
+
 struct AgentResult {
     // std::vector<ModelResponse> responses;
     // std::vector<PayloadItem> output;
@@ -30,7 +37,7 @@ struct AgentContext {
 class Agent {
 public:
     Agent();
-    explicit Agent(std::unique_ptr<ChatModel> model);
+    explicit Agent(AgentConfig config);
 
     void set_model(std::unique_ptr<ChatModel> model);
 
@@ -42,7 +49,7 @@ private:
 
     void step(AgentResult &result);
     ModelResponse think(ModelRequest &request);
-    void act(const ModelResponse &response);
+    std::vector<ToolResult> act(const std::vector<ToolCall> &tool_calls);
 
     ModelRequest prepare_request();
     Message extract_response();
@@ -50,6 +57,8 @@ private:
     bool is_finished();
 
     std::unique_ptr<ChatModel> model;
+    std::string instructions;
+    int max_steps;
     std::vector<std::unique_ptr<BaseTool>> tools;
 
     AgentContext context;

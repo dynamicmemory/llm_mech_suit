@@ -1,10 +1,12 @@
 #include "ollama_chat_model.hpp"
+#include "base_tool.hpp"
 
 #include <utility>
 #include <curl/curl.h>
 
 #include <iostream>
-int DEBUG = 0;
+
+int OLLAMA_DEBUG = 0;
 
 OllamaChatModel::OllamaChatModel(std::string model) : model(std::move(model)) {}
 
@@ -19,9 +21,12 @@ static size_t write_callback(char *data, size_t size, size_t nmemb, void *user_d
 ModelResponse OllamaChatModel::generate(const ModelRequest &request) {
     try {
         Json body = build_request(request);
+        if (OLLAMA_DEBUG) std::cout << body.dump(2) << '\n';
 
         std::string request_body = body.dump();
         std::string response_body;
+
+
 
         using CurlHandle = std::unique_ptr<CURL, decltype(&curl_easy_cleanup)>;
         CurlHandle curl(curl_easy_init(), curl_easy_cleanup);
@@ -76,7 +81,7 @@ ModelResponse OllamaChatModel::generate(const ModelRequest &request) {
     catch (const std::exception &e) {
         return ModelResponse {
             .contents = {},
-            .error = e.what(),
+            .error_msg = e.what(),
             // .usage_metadata = Json::object()
         };
     }
@@ -145,15 +150,22 @@ Json OllamaChatModel::build_request(const ModelRequest &request) {
     if (!request.tools.empty()) {
         body["tools"] = Json::array();
 
-        for (const auto &tool : request.tools) 
-            body["tools"].push_back(tool->tool_definition());
+        for (const auto *tool : request.tools) 
+            body["tools"].push_back({
+                    {"type", "function"},
+                    {"function", {
+                        {"name", tool->tool_name()},
+                        {"description", tool->tool_description()},
+                        {"parameters", tool->tool_definition()}
+                    }}
+            });
     }
 
     if (request.tool_choice.has_value()) {
         body["tool_choice"] = *request.tool_choice;
     }
 
-    if (DEBUG) 
+    if (OLLAMA_DEBUG) 
         std::cout << "[build_request]\n" << body.dump(4) << '\n';
 
     return body;
@@ -164,7 +176,7 @@ ModelResponse OllamaChatModel::parse_response(const Json &response) {
     ModelResponse result;
     const auto &message = response.at("message");
 
-    if (DEBUG) 
+    if (OLLAMA_DEBUG) 
         std::cout << "[parse_response]\n" << response.dump(4) << '\n';
 
     // Parse messages from the model
