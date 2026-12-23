@@ -5,7 +5,7 @@
 #include <stdexcept>
 #include <iostream>
 
-int AGENT_DEBUG = 0;
+int AGENT_DEBUG = 1;
 
 // Default llm when none is supplied
 Agent::Agent() : Agent(AgentConfig{}) {}
