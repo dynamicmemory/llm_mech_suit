@@ -10,18 +10,24 @@ PYBIND11_MODULE(smith, m) {
     m.doc() = "Python interface to Smith";
 
     py::class_<AgentResult>(m, "AgentResult")
-        .def_readonly("response", &AgentResult::response)
-        .def_readonly("status", &AgentResult::status)
-        .def_readonly("error", &AgentResult::error);
+        .def_property_readonly("response", [](const AgentResult &result) {
+            return result.context.final_result.value_or(Message{});
+                })
+        .def_property_readonly("status", [](const AgentResult &result) {
+            return result.context.status;
+        })
+        .def_property_readonly("error", [](AgentResult &result) {
+            return result.context.error;
+        });
 
     py::class_<Message>(m, "Message")
         .def_readonly("role", &Message::role)
         .def_readonly("content", &Message::content);
 
-    py::enum_<AgentStatus>(m, "AgentStatus")
-        .value("RUNNING", AgentStatus::RUNNING)
-        .value("FINISHED", AgentStatus::FINISHED)
-        .value("FAILED", AgentStatus::FAILED);
+    py::enum_<RunStatus>(m, "AgentStatus")
+        .value("RUNNING", RunStatus::RUNNING)
+        .value("FINISHED", RunStatus::FINISHED)
+        .value("FAILED", RunStatus::FAILED);
 
     py::class_<Agent>(m, "Agent")
         .def(py::init<>([]() {
@@ -34,6 +40,7 @@ PYBIND11_MODULE(smith, m) {
 
         .def("run_text", [](Agent &agent, const std::string &text) {
             Message message{"user", text};
-            return agent.run(message);
+            RunContext context;
+            return agent.run(message, std::move(context));
         });
 }

@@ -33,14 +33,21 @@ void run_loop(Agent &agent) {
 
         Message msg = {"user", input};
         messages.push_back(msg);
-        AgentResult result = agent.run(msg);
+        RunContext context;
+        AgentResult result = agent.run(msg, std::move(context));
 
-        if (result.error == std::nullopt) {
-            std::cout << "[" << result.response.role 
-                      << "] >> " << result.response.content << '\n';
+        if (result.context.status == RunStatus::FINISHED && 
+                result.context.final_result.has_value()) {
+
+            const Message &response = *result.context.final_result;
+
+            std::cout << "[" << response.role 
+                      << "] >> " << response.content << '\n';
         }
         else { 
-            std::cout << "Agents reply was empty.\n";
+            std::cout << "Agents failed: " << 
+                result.context.error.value_or("Uknown_error") << 
+                '\n';
         }
     }
 }

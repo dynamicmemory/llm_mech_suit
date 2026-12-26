@@ -19,85 +19,59 @@ Agent::Agent(AgentConfig config) :
         setup_tools();
     }
   
-AgentResult Agent::run(const Message &msg) {
-    AgentResult result;
+AgentResult Agent::run(const Message &msg, RunContext run_context) {
+    // AgentResult result;
+
+    // Record the users prompt 
+    Event user_event;
+    user_event.author = "user";
+    user_event.content.push_back(msg);
+    run_context.add_event(std::move(user_event));
 
     // Append users message to the agents chat history 
-    context.history.push_back(msg);
+    // context.history.push_back(msg); //TODO:
      
     // TODO: Check history for already retrieved or generated response to just 
     //       instantly return without needing the llm
 
     // Main loop for the agent
-    int current_steps = 0;
     try {
-        while (result.status == AgentStatus::RUNNING) { 
-            if (current_steps >= max_steps) {
-                result.status = AgentStatus::FAILED;
-                result.error = "Maximum agent steps exceeded";
+        while (run_context.status == RunStatus::RUNNING) { 
+            if (run_context.current_step >= max_steps) {
+                run_context.status = RunStatus::FAILED;
+                run_context.error = "Maximum agent steps exceeded";
                 break;
             }
+            
+            // Take a step 
+            step(run_context);
 
-            ++current_steps;
-            step(result);
-
-            if (result.status == AgentStatus::FAILED)
+            if (run_context.status != RunStatus::RUNNING)
                 break;
 
-            if (is_final_result()) {
-                result.status = AgentStatus::FINISHED;
-                break;
+            if (!run_context.events.empty()) {
+                const Event &last_event = run_context.events.back();
+
+                if (is_final_result(last_event)) {
+                    run_context.final_result = extract_response(last_event);
+                    run_context.status = RunStatus::FINISHED;
+                }
             }
         }
     }
     catch (const std::exception &e) {
-        result.status = AgentStatus::FAILED;
-        result.error = e.what();
+        run_context.status = RunStatus::FAILED;
+        run_context.error = e.what();
     }
 
     // TODO: After run callbacks (in the future)
 
-    result.response = extract_response();
-
-    return result;
-}
-
-/* Builds the user request for the LLM using all available history information*/
-ModelRequest Agent::prepare_request() {
-    ModelRequest request;
-
-    // Adds agent personal instructions to the model request
-    if (!instructions.empty())
-        request.instructions.push_back(instructions);
-
-    // TODO: Add skills here? (in the future)
-    
-    // Adds all the tools to the model request
-    for (const auto &tool : tools)
-    request.tools.push_back(tool.get());
-
-    // Adds the whole agent message history to the model request
-    request.contents = this->context.history;
-
-    return request;
-}
-
-/* Get the final message returned from the LLM once it has finished answering*/
-Message Agent::extract_response() {
-    if (context.history.empty())
-        return {};
-
-    const auto *message = std::get_if<Message>(&context.history.back());
-
-    if (message && message->role == "assistant")
-        return *message;
-    
-    return {};
+    return AgentResult{std::move(run_context)};
 }
 
 /* One step in the agent loop */
-void Agent::step(AgentResult &result) {
-    ModelRequest request = prepare_request();
+void Agent::step(RunContext &run_context) {
+    ModelRequest request = prepare_request(run_context);
     std::optional<ModelResponse> response;
     
     // TODO: Pre llm callbacks (not implemented yet)
@@ -107,7 +81,6 @@ void Agent::step(AgentResult &result) {
         if (AGENT_DEBUG) std::cout << "\n[AGENT_DEBUG] Sending request...with " <<
             request.tools.size() << " tools\n";
 
-
         response = think(request);
 
         if (AGENT_DEBUG) std::cout << "[AGENT_DEBUG] Response received.\n" << std::endl;
@@ -115,13 +88,19 @@ void Agent::step(AgentResult &result) {
 
     // Check for an error return from the llm, either message or toolcall
     if (response->error_msg.has_value()) {
-        result.status = AgentStatus::FAILED;
-        result.error = response->error_msg;
+        run_context.status = RunStatus::FAILED;
+        run_context.error = response->error_msg;
         return;
     }
 
-    for (const auto &item : response->contents)
-        context.history.push_back(item);
+    // for (const auto &item : response->contents) TODO:
+    //     context.history.push_back(item);
+
+    // Record the LLM response
+    Event response_event;
+    response_event.author = "agent";
+    response_event.content = response->contents;
+    run_context.add_event(std::move(response_event));
 
     // Create a vector of tool calls returned from the llm
     std::vector<ToolCall> tool_calls;
@@ -138,14 +117,21 @@ void Agent::step(AgentResult &result) {
     if (!tool_calls.empty()) {
         std::vector<ToolResult> results = act(tool_calls);
 
+        Event tool_event;
+        tool_event.author = "agent";
+
         if (AGENT_DEBUG) 
             std::cout << "[AGENT_DEBUG] Executed " << results.size() << " tool calls\n";
 
-        for (const auto &item : results)
-            context.history.push_back(item);
+        // for (const auto &item : results) {
+        //     context.history.push_back(item);
+            // tool_event.content.push_back(item); TODO:
+        // }
+
+        run_context.add_event(std::move(tool_event));
     }
-    
-    context.increment_calls();
+
+    run_context.increment_step();
 }
 
 /**/
@@ -208,16 +194,55 @@ std::vector<ToolResult> Agent::act(const std::vector<ToolCall> &tool_calls) {
 
     return results;
 }
-        
-bool Agent::is_final_result() {
-    if (context.history.empty())
-        return false;
 
-    const auto *message = std::get_if<Message>(&context.history.back());
+/* Builds the user request for the LLM using all available history information*/
+ModelRequest Agent::prepare_request(RunContext &run_context) {
+    ModelRequest request;
 
-    return message && message->role == "assistant";
+    // Adds agent personal instructions to the model request
+    if (!instructions.empty())
+        request.instructions.push_back(instructions);
+
+    // TODO: Add skills here? (in the future)
+    
+    // Adds all the tools to the model request
+    for (const auto &tool : tools)
+    request.tools.push_back(tool.get());
+
+    // Adds the whole agent message history to the model request
+    for (const auto &event : run_context.events) 
+        request.contents.insert(
+                request.contents.end(), 
+                event.content.begin(), 
+                event.content.end()
+        );
+
+    return request;
 }
 
+/* Get the final message returned from the LLM once it has finished answering*/
+std::optional<Message> Agent::extract_response(const Event &event) {
+    for (const auto &item : event.content) {
+        const auto *message = std::get_if<Message>(&item);
+
+        if (message && message->role == "assistant")
+            return *message;
+    }
+
+    return std::nullopt; 
+}
+
+/*Checks to see if there are any toolcalls to make or results to process, else finished*/
+bool Agent::is_final_result(const Event &event) {
+    for (const auto &item : event.content)
+        if (std::holds_alternative<ToolCall>(item) || 
+                std::holds_alternative<ToolResult>(item))
+            return false;
+
+    return extract_response(event).has_value();
+}
+
+/* Helper function to setup and agents tools from user passed in tools */
 void Agent::setup_tools() {
     // Register all tools passed into the agent into its tool map
     for (const auto &tool : tools) {

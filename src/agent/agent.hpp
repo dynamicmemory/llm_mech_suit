@@ -9,7 +9,7 @@
 #include <unordered_map>
 
 
-enum class AgentStatus{ RUNNING, FINISHED, FAILED };
+// enum class AgentStatus{ RUNNING, FINISHED, FAILED };
 
 struct AgentConfig {
     std::unique_ptr<ChatModel> model = nullptr;
@@ -21,17 +21,15 @@ struct AgentConfig {
 struct AgentResult {
     // std::vector<ModelResponse> responses;
     // std::vector<PayloadItem> output;
-    Message response;
-    AgentStatus status = AgentStatus::RUNNING;
-    std::optional<std::string> error;
+    // Message response;
+    // AgentStatus status = AgentStatus::RUNNING;
+    // std::optional<std::string> error;
+    RunContext context;
 };
 
-struct AgentContext {
-    std::vector<PayloadItem> history; 
-    std::size_t model_calls = 0;
-
-    void increment_calls() { model_calls++; }
-};
+// struct AgentContext {
+//     std::vector<ExecutionItem> history; 
+// };
 
 
 class Agent {
@@ -41,26 +39,26 @@ public:
 
     void set_model(std::unique_ptr<ChatModel> model);
 
-    AgentResult run(const Message &msg);
+    AgentResult run(const Message &msg, RunContext context = {});
 
 private:
     void setup_tools();
     void register_tool(std::unique_ptr<BaseTool> tool);
 
-    void step(AgentResult &result);
+    void step(RunContext &context);
     ModelResponse think(ModelRequest &request);
     std::vector<ToolResult> act(const std::vector<ToolCall> &tool_calls);
 
-    ModelRequest prepare_request();
-    Message extract_response();
-    bool is_final_result();
-    bool is_finished();
+    ModelRequest prepare_request(RunContext &context);
+    std::optional<Message> extract_response(const Event &event);
+    bool is_final_result(const Event &event);
+    bool is_finished(); // TODO: REMOVE
 
     std::unique_ptr<ChatModel> model;
     std::string instructions;
-    int max_steps;
+    std::size_t max_steps;
     std::vector<std::unique_ptr<BaseTool>> tools;
 
-    AgentContext context;
+    // AgentContext context;
     std::unordered_map<std::string, BaseTool*> tool_map;
 };
