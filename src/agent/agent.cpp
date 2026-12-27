@@ -1,5 +1,6 @@
 #include "agent.hpp"
 #include "ollama_chat_model.hpp"
+#include "session.hpp"
 
 #include <utility>
 #include <stdexcept>
@@ -19,7 +20,8 @@ Agent::Agent(AgentConfig config) :
         setup_tools();
     }
   
-AgentResult Agent::run(const Message &msg, RunContext run_context) {
+AgentResult Agent::run(const Message &msg, Session &session) {
+    RunContext run_context(session);
     // AgentResult result;
 
     // Record the users prompt 
@@ -49,8 +51,8 @@ AgentResult Agent::run(const Message &msg, RunContext run_context) {
             if (run_context.status != RunStatus::RUNNING)
                 break;
 
-            if (!run_context.events.empty()) {
-                const Event &last_event = run_context.events.back();
+            if (!run_context.session.events.empty()) {
+                const Event &last_event = run_context.session.events.back();
 
                 if (is_final_result(last_event)) {
                     run_context.final_result = extract_response(last_event);
@@ -123,10 +125,8 @@ void Agent::step(RunContext &run_context) {
         if (AGENT_DEBUG) 
             std::cout << "[AGENT_DEBUG] Executed " << results.size() << " tool calls\n";
 
-        // for (const auto &item : results) {
-        //     context.history.push_back(item);
-            // tool_event.content.push_back(item); TODO:
-        // }
+        for (const auto &item : results)
+            tool_event.content.push_back(item); 
 
         run_context.add_event(std::move(tool_event));
     }
@@ -210,7 +210,7 @@ ModelRequest Agent::prepare_request(RunContext &run_context) {
     request.tools.push_back(tool.get());
 
     // Adds the whole agent message history to the model request
-    for (const auto &event : run_context.events) 
+    for (const auto &event : run_context.session.events) 
         request.contents.insert(
                 request.contents.end(), 
                 event.content.begin(), 

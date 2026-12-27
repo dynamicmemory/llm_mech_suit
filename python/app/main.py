@@ -18,10 +18,10 @@ app.mount(
 )
 
 agent = smith.Agent()
-
+session = smith.Session()
 
 class ChatRequest(BaseModel):
-    message: str 
+    message: str
 
 
 @app.get("/")
@@ -31,7 +31,7 @@ def root():
 
 @app.post("/chat")
 def chat(request: ChatRequest):
-    result = agent.run_text(request.message)
+    result = agent.run_text(session, request.message)
 
     if PYTHON_DEBUG:
         print("STATUS:", result.status)

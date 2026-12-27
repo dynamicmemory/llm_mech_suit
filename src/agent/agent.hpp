@@ -3,13 +3,13 @@
 #include "types.hpp"
 #include "chat_model.hpp"
 #include "base_tool.hpp"
+#include "run_context.hpp"
 
 #include <vector>
 #include <memory>
 #include <unordered_map>
 
-
-// enum class AgentStatus{ RUNNING, FINISHED, FAILED };
+struct Session;
 
 struct AgentConfig {
     std::unique_ptr<ChatModel> model = nullptr;
@@ -39,7 +39,7 @@ public:
 
     void set_model(std::unique_ptr<ChatModel> model);
 
-    AgentResult run(const Message &msg, RunContext context = {});
+    AgentResult run(const Message &msg, Session &session); 
 
 private:
     void setup_tools();

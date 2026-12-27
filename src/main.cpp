@@ -1,4 +1,5 @@
 #include "agent.hpp"
+#include "session.hpp"
 
 #include "calculator_tool.hpp"
 
@@ -22,7 +23,8 @@ int main(void) {
 }
 
 void run_loop(Agent &agent) {
-    std::vector<Message> messages;
+    // std::vector<Message> messages;
+    Session session;
     while (true) {
         std::cout << "[User] >> ";
         std::string input;
@@ -32,9 +34,8 @@ void run_loop(Agent &agent) {
             break;
 
         Message msg = {"user", input};
-        messages.push_back(msg);
-        RunContext context;
-        AgentResult result = agent.run(msg, std::move(context));
+        // messages.push_back(msg);
+        AgentResult result = agent.run(msg, session);
 
         if (result.context.status == RunStatus::FINISHED && 
                 result.context.final_result.has_value()) {

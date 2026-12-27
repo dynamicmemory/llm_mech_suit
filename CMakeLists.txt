@@ -18,6 +18,8 @@ add_library(smith_core SHARED
     src/agent/agent.cpp
 
     src/tools/calculator_tool.cpp
+
+    src/utils/run_context.cpp
 )
 
 target_include_directories(smith_core PUBLIC 

@@ -2,6 +2,7 @@
 #include <pybind11/stl.h>
 
 #include "agent.hpp"
+#include "session.hpp"
 #include "calculator_tool.hpp"
 
 namespace py = pybind11;
@@ -24,6 +25,9 @@ PYBIND11_MODULE(smith, m) {
         .def_readonly("role", &Message::role)
         .def_readonly("content", &Message::content);
 
+    py::class_<Session>(m, "Session")
+        .def(py::init<>());
+
     py::enum_<RunStatus>(m, "AgentStatus")
         .value("RUNNING", RunStatus::RUNNING)
         .value("FINISHED", RunStatus::FINISHED)
@@ -37,10 +41,10 @@ PYBIND11_MODULE(smith, m) {
             );
             return std::make_unique<Agent>(std::move(config));
         }))
-
-        .def("run_text", [](Agent &agent, const std::string &text) {
+        .def("run_text", [](Agent &agent, Session &session,
+                            const std::string &text) {
             Message message{"user", text};
-            RunContext context;
-            return agent.run(message, std::move(context));
+            // RunContext context;
+            return agent.run(message, session);
         });
 }
