@@ -22,16 +22,12 @@ Agent::Agent(AgentConfig config) :
   
 AgentResult Agent::run(const Message &msg, Session &session) {
     RunContext run_context(session);
-    // AgentResult result;
 
     // Record the users prompt 
     Event user_event;
     user_event.author = "user";
     user_event.content.push_back(msg);
     run_context.add_event(std::move(user_event));
-
-    // Append users message to the agents chat history 
-    // context.history.push_back(msg); //TODO:
      
     // TODO: Check history for already retrieved or generated response to just 
     //       instantly return without needing the llm

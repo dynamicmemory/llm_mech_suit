@@ -3,6 +3,7 @@
 
 #include "calculator_tool.hpp"
 
+#include "serialize_types.hpp"
 #include <iostream>
 
 void run_loop(Agent &agent);
@@ -11,13 +12,33 @@ void run_loop(Agent &agent);
 int main(void) {
     std::cout << "LLM-Mech-Suit." << '\n';
 
-    std::vector<std::unique_ptr<BaseTool>> tools;
-    tools.push_back(std::make_unique<CalculatorTool>());
-    AgentConfig config; 
-    config.tools = std::move(tools);
+    // std::vector<std::unique_ptr<BaseTool>> tools;
+    // tools.push_back(std::make_unique<CalculatorTool>());
+    // AgentConfig config; 
+    // config.tools = std::move(tools);
 
-    Agent agent(std::move(config));
-    run_loop(agent); 
+    // Agent agent(std::move(config));
+    // run_loop(agent); 
+
+    Session session;
+    session.name = "Test conversation";
+
+    Event event;
+    event.author = "user";
+    event.content.push_back(Message{"user", "Hello!"});
+
+    session.events.push_back(event);
+
+    // Serialize
+    Json j = session;
+    std::cout << j.dump(4) << '\n';
+
+    // Deserialize
+    Session loaded = j.get<Session>();
+
+    std::cout << loaded.name << '\n';
+    std::cout << std::get<Message>(loaded.events[0].content[0]).content << '\n';
+
 
     return 0;
 }
@@ -43,7 +64,7 @@ void run_loop(Agent &agent) {
             const Message &response = *result.context.final_result;
 
             std::cout << "[" << response.role 
-                      << "] >> " << response.content << '\n';
+                << "] >> " << response.content << '\n';
         }
         else { 
             std::cout << "Agents failed: " << 

@@ -13,20 +13,22 @@ find_package(nlohmann_json CONFIG REQUIRED)
 find_package(pybind11 CONFIG REQUIRED)
 
 add_library(smith_core SHARED
-    src/llm/ollama_chat_model.cpp 
+    src/utils/run_context.cpp
+    src/sessions/session_manager.cpp
 
-    src/agent/agent.cpp
+    src/agents/agent.cpp
+
+    src/llms/ollama_chat_model.cpp 
 
     src/tools/calculator_tool.cpp
-
-    src/utils/run_context.cpp
 )
 
 target_include_directories(smith_core PUBLIC 
     src
     src/utils
-    src/llm
-    src/agent
+    src/sessions
+    src/agents
+    src/llms
     src/tools
 )
 
