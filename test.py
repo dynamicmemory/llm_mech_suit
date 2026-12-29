@@ -1,18 +1,24 @@
-import smith 
+import smith
 
+manager = smith.SessionManager()
 agent = smith.Agent()
 
-while True:
-    prompt = input("[USER] >> ")
+# Start conversation
+session = manager.create()
+session.name = "Persistence test"
 
-    if prompt == "quit":
-        break 
+session_id = session.session_id
 
-    result = agent.run_text(prompt)
+result = agent.run_text(
+    manager, session_id, "My favourite number is 42."
+)
+print(result.response.content)
 
-    if result.error is None:
-        print(f"[{result.response.role}] >> {result.response.content}")
-    else:
-        print(f"Error: {result.error}") 
+# Simulate application restart
+manager = smith.SessionManager()
 
-
+# Continue existing conversation
+result = agent.run_text(
+    manager, session_id, "What is my favourite number?"
+)
+print(result.response.content)

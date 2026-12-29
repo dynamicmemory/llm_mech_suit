@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
+#include <unordered_set>
 
 Session &SessionManager::create() {
     auto session = std::make_unique<Session>();
@@ -19,44 +20,45 @@ Session &SessionManager::create() {
 Session &SessionManager::get(const std::string &session_id) {
     auto it = sessions.find(session_id);
 
-    if (it == sessions.end())
-        throw std::runtime_error("Session not found: " + session_id);
-
-    return *it->second;
-}
-
-Session &SessionManager::get_or_create(const std::string &session_id) { 
-    auto it = sessions.find(session_id);
-
     // Session exists and is loaded 
     if (it != sessions.end())
         return *it->second;
 
-    // Session from database 
-    const std::filesystem::path path = 
-        std::filesystem::path("data/sessions") / (session_id + ".json");
+    // Session from database
+    const auto path = std::filesystem::path("data/sessions") / (session_id + ".json");
 
-    if (std::filesystem::exists(path)) {
-        std::ifstream file(path);
-        
-        if (!file)
-            throw std::runtime_error("Could not open session file.");
+    if (!std::filesystem::exists(path))
+        throw std::runtime_error("Session not found: " + session_id);
 
-        Json j;
-        file >> j;
+    // Get session from 
+    std::ifstream file(path);
 
-        auto session = std::make_unique<Session>(j.get<Session>());
+    Json j;
+    file >> j;
+
+    auto session = std::make_unique<Session>(j.get<Session>());
+
+    Session &ref = *session;
+    sessions.emplace(session_id, std::move(session));
+
+    return ref;
+}
+
+Session &SessionManager::get_or_create(const std::string &session_id) { 
+    try {
+        return get(session_id);
+    }
+    catch (const std::runtime_error &) {
+        auto session = std::make_unique<Session>();
+        session->session_id = session_id;
+
         auto [new_it, inserted] = sessions.emplace(session_id, std::move(session));
+
+        if (!inserted)
+            throw std::runtime_error("Session ID collision.");
+
         return *new_it->second;
     }
-
-    // TODO: Just call create to create a new session? 
-    auto session = std::make_unique<Session>();
-    session->session_id = session_id;
-
-    auto [new_it, inserted] = sessions.emplace(session_id, std::move(session));
-
-    return *new_it->second;
 }
 
 /* Save a session */
@@ -83,11 +85,30 @@ void SessionManager::save(const std::string &session_id) {
     std::filesystem::rename(temp_path, path);
 }
 
+void SessionManager::remove(const std::string &session_id){
+    const auto path = std::filesystem::path("data/sessions") / (session_id + ".json");
+    const bool in_memory = sessions.contains(session_id);
+    const bool on_disk = std::filesystem::remove(path);
+
+    if (!in_memory && !on_disk)
+        throw std::runtime_error("Session not found: " + session_id);
+
+    sessions.erase(session_id);
+}
+
 std::vector<std::string> SessionManager::list() const {
-    std::vector<std::string> ids; 
+    std::unordered_set<std::string> ids; 
+
+    const std::filesystem::path directory = "data/sessions";
+
+    if (std::filesystem::exists(directory)) {
+        for (const auto &entry : std::filesystem::directory_iterator(directory))
+            if (entry.path().extension() == ".json")
+                ids.insert(entry.path().stem().string());
+    }
 
     for (const auto &[id, session] : sessions)
-        ids.push_back(id);
+        ids.insert(id);
 
-    return ids;
+    return {ids.begin(), ids.end()};
 }

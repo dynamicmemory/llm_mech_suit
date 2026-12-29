@@ -1,0 +1,39 @@
+{
+    "created_at": 1798533736327,
+    "events": [
+        {
+            "author": "user",
+            "content": [
+                {
+                    "data": {
+                        "content": "Hello",
+                        "role": "user"
+                    },
+                    "type": "message"
+                }
+            ],
+            "execution_id": "12_4631_LNG",
+            "id": "13_2639_JKF",
+            "timestamp": 1798533736327
+        },
+        {
+            "author": "agent",
+            "content": [
+                {
+                    "data": {
+                        "content": "Hello! How can I help you today?",
+                        "role": "assistant"
+                    },
+                    "type": "message"
+                }
+            ],
+            "execution_id": "12_4631_LNG",
+            "id": "14_568_ULP",
+            "timestamp": 1798533756012
+        }
+    ],
+    "name": "test conversation",
+    "session_id": "11_3082_WMC",
+    "state": {},
+    "updated_at": 1798533756012
+}

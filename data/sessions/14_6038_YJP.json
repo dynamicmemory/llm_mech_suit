@@ -1,0 +1,39 @@
+{
+    "created_at": 1798536129157,
+    "events": [
+        {
+            "author": "user",
+            "content": [
+                {
+                    "data": {
+                        "content": "Hello how are you",
+                        "role": "user"
+                    },
+                    "type": "message"
+                }
+            ],
+            "execution_id": "15_6115_BMP",
+            "id": "16_2161_LCH",
+            "timestamp": 1798536129157
+        },
+        {
+            "author": "agent",
+            "content": [
+                {
+                    "data": {
+                        "content": "I'm doing well, thank you! How can I help you today?",
+                        "role": "assistant"
+                    },
+                    "type": "message"
+                }
+            ],
+            "execution_id": "15_6115_BMP",
+            "id": "17_6720_RUN",
+            "timestamp": 1798536150401
+        }
+    ],
+    "name": "who are you",
+    "session_id": "14_6038_YJP",
+    "state": {},
+    "updated_at": 1798536150401
+}

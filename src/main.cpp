@@ -1,6 +1,7 @@
 #include "agent.hpp"
 #include "session.hpp"
 
+#include "session_manager.hpp"
 #include "calculator_tool.hpp"
 
 #include "serialize_types.hpp"
@@ -20,26 +21,20 @@ int main(void) {
     // Agent agent(std::move(config));
     // run_loop(agent); 
 
-    Session session;
-    session.name = "Test conversation";
+    SessionManager manager;
+    
+    for (const auto& id : manager.list()) {
+        Session& session = manager.get_or_create(id);
 
-    Event event;
-    event.author = "user";
-    event.content.push_back(Message{"user", "Hello!"});
+        std::cout << session.name << '\n';
 
-    session.events.push_back(event);
-
-    // Serialize
-    Json j = session;
-    std::cout << j.dump(4) << '\n';
-
-    // Deserialize
-    Session loaded = j.get<Session>();
-
-    std::cout << loaded.name << '\n';
-    std::cout << std::get<Message>(loaded.events[0].content[0]).content << '\n';
-
-
+        for (const auto& event : session.events) {
+            for (const auto& item : event.content) {
+                if (const auto* message = std::get_if<Message>(&item))
+                    std::cout << "  " << message->content << '\n';
+            }
+        }
+    }
     return 0;
 }
 
@@ -73,4 +68,3 @@ void run_loop(Agent &agent) {
         }
     }
 }
-
