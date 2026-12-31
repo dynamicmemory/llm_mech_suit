@@ -9,14 +9,18 @@
 int AGENT_DEBUG = 1;
 
 // Default llm when none is supplied
-Agent::Agent() : Agent(AgentConfig{}) {}
+// Agent::Agent() : Agent(AgentConfig{}) {}
 
 // Used when a specific llm is provided 
 Agent::Agent(AgentConfig config) : 
-    model(config.model ? std::move(config.model) : std::make_unique<OllamaChatModel>()), 
+    model(std::move(config.model)),
+    // model(config.model ? std::move(config.model) : std::make_unique<OllamaChatModel>()), 
     instructions(std::move(config.instructions)),
     max_steps(std::move(config.max_steps)),
     tools(std::move(config.tools)) {
+
+        if (!model)
+            throw std::invalid_argument("Agent requires a ChatModel.");
         setup_tools();
     }
   
@@ -91,9 +95,6 @@ void Agent::step(RunContext &run_context) {
         return;
     }
 
-    // for (const auto &item : response->contents) TODO:
-    //     context.history.push_back(item);
-
     // Record the LLM response
     Event response_event;
     response_event.author = "agent";
@@ -154,7 +155,6 @@ std::vector<ToolResult> Agent::act(const std::vector<ToolCall> &tool_calls) {
                     ToolStatus::FAILURE, 
                     { Json("Unknown tool: " + call.name) }
             });
-
             continue;
         }
 

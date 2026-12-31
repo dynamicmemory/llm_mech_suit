@@ -1,0 +1,11 @@
+{
+    "providers": [
+        {
+            "enabled": true,
+            "name": "ollama",
+            "settings": {
+                "endpoint": "http://localhost:11434/"
+            }
+        }
+    ]
+}

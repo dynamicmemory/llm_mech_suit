@@ -5,6 +5,10 @@
 #include "calculator_tool.hpp"
 
 #include "serialize_types.hpp"
+
+#include "provider_registry.hpp"
+#include "provider_config_store.hpp"
+
 #include <iostream>
 
 void run_loop(Agent &agent);
@@ -12,28 +16,32 @@ void run_loop(Agent &agent);
 
 int main(void) {
     std::cout << "LLM-Mech-Suit." << '\n';
+    ProviderConfigStore config_store;
+    config_store.load();
+    ProviderRegistry registry;
 
-    // std::vector<std::unique_ptr<BaseTool>> tools;
-    // tools.push_back(std::make_unique<CalculatorTool>());
-    // AgentConfig config; 
-    // config.tools = std::move(tools);
+    for (const auto &config : config_store.get_configs()) {
+        if (!config.enabled)
+            continue;
 
-    // Agent agent(std::move(config));
-    // run_loop(agent); 
+        registry.register_provider(create_provider(config));
+    }
 
-    SessionManager manager;
-    
-    for (const auto& id : manager.list()) {
-        Session& session = manager.get_or_create(id);
+    // Test registered providers
+    for (const auto &name : registry.list_providers()) {
+        std::cout << "Provider: " << name << '\n';
 
-        std::cout << session.name << '\n';
+        Provider *provider = registry.get_provider(name);
 
-        for (const auto& event : session.events) {
-            for (const auto& item : event.content) {
-                if (const auto* message = std::get_if<Message>(&item))
-                    std::cout << "  " << message->content << '\n';
-            }
-        }
+        std::cout << "Connection: "
+            << provider->test_connection() << '\n';
+    }
+
+    // Test aggregated model discovery
+    for (const auto &model : registry.list_models()) {
+        std::cout << model.provider << " | "
+            << model.id << " | "
+            << model.display_name << '\n';
     }
     return 0;
 }

@@ -16,6 +16,10 @@ add_library(smith_core SHARED
     src/utils/run_context.cpp
     src/sessions/session_manager.cpp
 
+    src/providers/provider_registry.cpp
+    src/providers/provider_config_store.cpp
+    src/providers/ollama_provider.cpp
+
     src/agents/agent.cpp
 
     src/llms/ollama_chat_model.cpp 
@@ -27,6 +31,7 @@ target_include_directories(smith_core PUBLIC
     src
     src/utils
     src/sessions
+    src/providers
     src/agents
     src/llms
     src/tools

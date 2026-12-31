@@ -12,7 +12,7 @@
 struct Session;
 
 struct AgentConfig {
-    std::unique_ptr<ChatModel> model = nullptr;
+    std::unique_ptr<ChatModel> model;
     std::string instructions = "You are a helpful assistant.";
     int max_steps = 100;
     std::vector<std::unique_ptr<BaseTool>> tools;
@@ -27,14 +27,10 @@ struct AgentResult {
     RunContext context;
 };
 
-// struct AgentContext {
-//     std::vector<ExecutionItem> history; 
-// };
-
 
 class Agent {
 public:
-    Agent();
+    // Agent();
     explicit Agent(AgentConfig config);
 
     void set_model(std::unique_ptr<ChatModel> model);

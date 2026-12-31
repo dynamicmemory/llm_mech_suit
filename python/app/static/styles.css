@@ -106,6 +106,14 @@ button:disabled {
     color: #eee;
 }
 
+.session-name {
+    cursor: pointer;
+}
+
+.session-item:hover .session-name {
+    text-decoration: underline;
+}
+
 /* Chat */
 
 .chat-container {

@@ -1,24 +1,13 @@
 import smith
 
-manager = smith.SessionManager()
-agent = smith.Agent()
 
-# Start conversation
-session = manager.create()
-session.name = "Persistence test"
+store = smith.ProviderConfigStore()
+store.load()
 
-session_id = session.session_id
+registry = smith.ProviderRegistry()
+registry.load(store)
 
-result = agent.run_text(
-    manager, session_id, "My favourite number is 42."
-)
-print(result.response.content)
+print(registry.list_providers())
 
-# Simulate application restart
-manager = smith.SessionManager()
-
-# Continue existing conversation
-result = agent.run_text(
-    manager, session_id, "What is my favourite number?"
-)
-print(result.response.content)
+for model in registry.list_models():
+    print(model.provider, model.id, model.display_name)

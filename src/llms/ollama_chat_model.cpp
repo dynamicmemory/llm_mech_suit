@@ -8,7 +8,10 @@
 
 int OLLAMA_DEBUG = 0;
 
-OllamaChatModel::OllamaChatModel(std::string model) : model(std::move(model)) {}
+OllamaChatModel::OllamaChatModel(std::string model, std::string endpoint) 
+    : 
+    model(std::move(model)),
+    endpoint(std::move(endpoint)) {}
 
 static size_t write_callback(char *data, size_t size, size_t nmemb, void *user_data) {
     size_t bytes = size * nmemb;
@@ -48,7 +51,9 @@ ModelResponse OllamaChatModel::generate(const ModelRequest &request) {
                 throw std::runtime_error(curl_easy_strerror(code));
         };
 
-        set_option(CURLOPT_URL, "http://localhost:11434/api/chat");
+        const std::string url = endpoint + "api/chat";
+
+        set_option(CURLOPT_URL, url.c_str());
         set_option(CURLOPT_HTTPHEADER, headers);
         set_option(CURLOPT_POSTFIELDS, request_body.c_str());
         set_option(CURLOPT_WRITEFUNCTION, write_callback);
