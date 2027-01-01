@@ -1,5 +1,4 @@
 #include "provider_config_store.hpp"
-#include "ollama_provider.hpp"
 
 #include <fstream>
 #include <stdexcept>
@@ -78,19 +77,12 @@ void ProviderConfigStore::add_or_update(const ProviderConfig &config) {
     configs.push_back(config);
 }
 
+void ProviderConfigStore::remove(const std::string &name) {
+    std::erase_if(configs, [&](const ProviderConfig &config) {
+            return config.name == name;
+            });
+}
+
 const std::vector<ProviderConfig> &ProviderConfigStore::get_configs() const {
     return configs;
 }
-
-/* Creates provider objects depending on the users config*/
-// std::unique_ptr<Provider> ProviderConfigStore::create_provider(const ProviderConfig &config) {
-std::unique_ptr<Provider> create_provider(const ProviderConfig &config) {
-    if (config.name == "ollama") { 
-        const std::string endpoint = config.settings.value("endpoint", 
-                                                           "http://localhost:11434/");
-        return std::make_unique<OllamaProvider>(endpoint);
-    }
-    throw std::runtime_error("Unsupported provider: " + config.name);
-}
-
-

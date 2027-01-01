@@ -1,7 +1,6 @@
 #pragma once 
 
 #include "types.hpp"
-#include "provider.hpp"
 
 #include <filesystem>
 #include <vector>
@@ -22,6 +21,7 @@ public:
     void save() const;
 
     void add_or_update(const ProviderConfig &config);
+    void remove(const std::string &name);
 
     const std::vector<ProviderConfig> &get_configs() const;
 
@@ -29,5 +29,3 @@ private:
     std::filesystem::path path;
     std::vector<ProviderConfig> configs;
 };
-std::unique_ptr<Provider> create_provider(const ProviderConfig &config);
-

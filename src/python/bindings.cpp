@@ -9,8 +9,7 @@
 
 #include "provider.hpp"
 #include "model_info.hpp"
-#include "provider_registry.hpp"
-#include "provider_config_store.hpp"
+#include "provider_manager.hpp"
 
 namespace py = pybind11;
 
@@ -102,21 +101,14 @@ PYBIND11_MODULE(smith, m) {
             }
         );
 
-
-    // PROVIDER CONFIG STORE
-    py::class_<ProviderConfigStore>(m, "ProviderConfigStore")
-        .def(py::init<std::filesystem::path>(),
-             py::arg("path") = "data/config/providers.json")
-        .def("load", &ProviderConfigStore::load)
-        .def("save", &ProviderConfigStore::save)
-        .def("add_or_update", &ProviderConfigStore::add_or_update)
-        .def("get_configs", &ProviderConfigStore::get_configs);
-
-    // PROVIDER REGISTRY
-    py::class_<ProviderRegistry>(m, "ProviderRegistry")
+    py::class_<ProviderManager>(m, "ProviderManager")
         .def(py::init<>())
-        .def("load", &ProviderRegistry::load)
-        .def("list_providers", &ProviderRegistry::list_providers)
-        .def("list_models", &ProviderRegistry::list_models);
-
+        .def("load", &ProviderManager::load)
+        .def("list_supported_providers", &ProviderManager::list_supported_providers)
+        .def("list_configured_providers", &ProviderManager::list_configured_providers)
+        .def("get_provider_config", &ProviderManager::get_provider_config)
+        .def("connect_provider", &ProviderManager::connect_provider)
+        .def("remove_provider", &ProviderManager::remove_provider)
+        .def("refresh_models", &ProviderManager::refresh_models)
+        .def("list_models", &ProviderManager::list_models);
 }

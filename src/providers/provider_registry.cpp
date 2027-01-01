@@ -1,9 +1,9 @@
 #include "provider_registry.hpp"
-#include "provider_config_store.hpp"
 
 #include <stdexcept>
 #include <utility>
 
+/* Takes ownership of and stores a provider */
 void ProviderRegistry::register_provider(std::unique_ptr<Provider> provider) {
     if (!provider) 
         throw std::invalid_argument("Cannot register a null povider.");
@@ -16,6 +16,7 @@ void ProviderRegistry::register_provider(std::unique_ptr<Provider> provider) {
     providers.emplace(provider_name, std::move(provider));
 }
 
+/* Finds an active provider by name */
 Provider *ProviderRegistry::get_provider(const std::string &name) {
     auto it = providers.find(name);
 
@@ -25,6 +26,7 @@ Provider *ProviderRegistry::get_provider(const std::string &name) {
     return it->second.get();
 }
 
+/* Lists currently registered providers */
 std::vector<std::string> ProviderRegistry::list_providers() const {
     std::vector<std::string> names;
 
@@ -34,6 +36,7 @@ std::vector<std::string> ProviderRegistry::list_providers() const {
     return names;
 }
 
+/* Asks registered providers for their models */
 std::vector<ModelInfo> ProviderRegistry::list_models() {
     std::vector<ModelInfo> models;
 
@@ -45,11 +48,6 @@ std::vector<ModelInfo> ProviderRegistry::list_models() {
     return models;
 }
 
-void ProviderRegistry::load(const ProviderConfigStore &config_store) {
-    for (const auto &config : config_store.get_configs()) {
-        if (!config.enabled)
-            continue;
-
-        register_provider(create_provider(config));
-    }
+void ProviderRegistry::remove_provider(const std::string &name) {
+    providers.erase(name);
 }

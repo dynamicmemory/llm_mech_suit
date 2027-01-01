@@ -16,6 +16,8 @@ add_library(smith_core SHARED
     src/utils/run_context.cpp
     src/sessions/session_manager.cpp
 
+    src/providers/provider_manager.cpp
+    src/providers/provider_catalog.cpp
     src/providers/provider_registry.cpp
     src/providers/provider_config_store.cpp
     src/providers/ollama_provider.cpp

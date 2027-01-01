@@ -6,9 +6,7 @@
 
 #include "serialize_types.hpp"
 
-#include "provider_registry.hpp"
-#include "provider_config_store.hpp"
-
+#include "provider_manager.hpp"
 #include <iostream>
 
 void run_loop(Agent &agent);
@@ -16,29 +14,13 @@ void run_loop(Agent &agent);
 
 int main(void) {
     std::cout << "LLM-Mech-Suit." << '\n';
-    ProviderConfigStore config_store;
-    config_store.load();
-    ProviderRegistry registry;
+    ProviderManager providers;
+    providers.load();
 
-    for (const auto &config : config_store.get_configs()) {
-        if (!config.enabled)
-            continue;
+    for (const auto &name : providers.list_supported_providers())
+        std::cout << "Supported: " << name << "\n";
 
-        registry.register_provider(create_provider(config));
-    }
-
-    // Test registered providers
-    for (const auto &name : registry.list_providers()) {
-        std::cout << "Provider: " << name << '\n';
-
-        Provider *provider = registry.get_provider(name);
-
-        std::cout << "Connection: "
-            << provider->test_connection() << '\n';
-    }
-
-    // Test aggregated model discovery
-    for (const auto &model : registry.list_models()) {
+    for (const auto &model : providers.list_models()) {
         std::cout << model.provider << " | "
             << model.id << " | "
             << model.display_name << '\n';

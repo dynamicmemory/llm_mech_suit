@@ -1,13 +1,11 @@
 import smith
 
+providers = smith.ProviderManager()
+providers.load()
 
-store = smith.ProviderConfigStore()
-store.load()
+print("Supported:", providers.list_supported_providers())
+print("Configured:", [p.name for p in providers.list_configured_providers()])
+print("Models:", [(m.provider, m.id) for m in providers.list_models()])
 
-registry = smith.ProviderRegistry()
-registry.load(store)
-
-print(registry.list_providers())
-
-for model in registry.list_models():
-    print(model.provider, model.id, model.display_name)
+for p in providers.list_configured_providers():
+    print(p.name, p.enabled)
