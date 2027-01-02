@@ -99,7 +99,8 @@ inline void to_json(Json& j, const Event& e) {
         {"execution_id", e.execution_id},
         {"author", e.author},
         {"timestamp", timestamp},
-        {"content", e.content}
+        {"content", e.content},
+        {"metadata", e.metadata}
     };
 }
 
@@ -115,6 +116,8 @@ inline void from_json(const Json& j, Event& e) {
     };
 
     j.at("content").get_to(e.content);
+   
+    e.metadata = j.value("metadata", Json::object());
 }
 
 inline void to_json(Json& j, const Session& s) {
@@ -130,7 +133,9 @@ inline void to_json(Json& j, const Session& s) {
         {"events", s.events},
         {"state", s.state},
         {"created_at", to_ms(s.created_at)},
-        {"updated_at", to_ms(s.updated_at)}
+        {"updated_at", to_ms(s.updated_at)},
+        {"provider", s.provider},
+        {"model_id", s.model_id}
     };
 }
 
@@ -150,4 +155,7 @@ inline void from_json(const Json& j, Session& s) {
     s.updated_at = std::chrono::system_clock::time_point{
         std::chrono::milliseconds{updated}
     };
+
+    s.provider = j.value("provider", std::string{});
+    s.model_id = j.value("model_id", std::string{});
 }

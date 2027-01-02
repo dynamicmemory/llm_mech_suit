@@ -22,6 +22,7 @@ add_library(smith_core SHARED
     src/providers/provider_config_store.cpp
     src/providers/ollama_provider.cpp
 
+    src/agents/agent_runner.cpp
     src/agents/agent.cpp
 
     src/llms/ollama_chat_model.cpp 

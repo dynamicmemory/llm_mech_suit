@@ -29,6 +29,9 @@ public:
     void refresh_models();
     std::vector<ModelInfo> list_models() const;
 
+    std::unique_ptr<ChatModel> create_model(const std::string &provider, 
+                                            const std::string &model_id);
+
 private: 
     ProviderCatalog catalog;
     ProviderConfigStore config_store;

@@ -13,5 +13,5 @@ public:
 
     std::unique_ptr<Provider> create_provider(const std::string &name, 
                                               const Json &settings) const;
-
+    Json default_settings(const std::string &name) const;
 };

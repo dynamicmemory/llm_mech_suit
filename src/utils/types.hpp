@@ -87,4 +87,5 @@ struct Event {
     std::string author;
     std::chrono::system_clock::time_point timestamp = std::chrono::system_clock::now();
     std::vector<ExecutionItem> content;
+    Json metadata = Json::object();
 };

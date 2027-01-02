@@ -1,0 +1,46 @@
+{
+    "created_at": 1798887830821,
+    "events": [
+        {
+            "author": "user",
+            "content": [
+                {
+                    "data": {
+                        "content": "Hello this is a test conversation",
+                        "role": "user"
+                    },
+                    "type": "message"
+                }
+            ],
+            "execution_id": "23_5690_QQB",
+            "id": "24_100_WKY",
+            "metadata": {},
+            "timestamp": 1798887830821
+        },
+        {
+            "author": "agent",
+            "content": [
+                {
+                    "data": {
+                        "content": "Hello! How can I help you today?",
+                        "role": "assistant"
+                    },
+                    "type": "message"
+                }
+            ],
+            "execution_id": "23_5690_QQB",
+            "id": "25_8348_URN",
+            "metadata": {
+                "model_id": "qwen3.5:9b",
+                "provider": "ollama"
+            },
+            "timestamp": 1798887850577
+        }
+    ],
+    "model_id": "qwen3.5:9b",
+    "name": "Hello this is a test conversation",
+    "provider": "ollama",
+    "session_id": "22_7311_YWG",
+    "state": {},
+    "updated_at": 1798887850577
+}

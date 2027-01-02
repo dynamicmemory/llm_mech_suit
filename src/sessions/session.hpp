@@ -20,4 +20,7 @@ struct Session {
 
     std::chrono::system_clock::time_point created_at = std::chrono::system_clock::now();
     std::chrono::system_clock::time_point updated_at = std::chrono::system_clock::now();
+
+    std::string provider;
+    std::string model_id;
 };

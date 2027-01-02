@@ -19,6 +19,12 @@ void ProviderConfigStore::load() {
     if (!file)
         throw std::runtime_error("Failed to open provider configuration.");
 
+    file >> std::ws;
+
+    // Empty or whitespaced only file means no configured providers
+    if (file.peek() == std::ifstream::traits_type::eof())
+        return; 
+
     Json data;
 
     try {

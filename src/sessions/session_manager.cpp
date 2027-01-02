@@ -5,6 +5,7 @@
 #include <fstream>
 #include <stdexcept>
 #include <unordered_set>
+#include <algorithm>
 
 Session &SessionManager::create() {
     auto session = std::make_unique<Session>();
@@ -96,7 +97,7 @@ void SessionManager::remove(const std::string &session_id){
     sessions.erase(session_id);
 }
 
-std::vector<std::string> SessionManager::list() const {
+std::vector<std::string> SessionManager::list() {
     std::unordered_set<std::string> ids; 
 
     const std::filesystem::path directory = "data/sessions";
@@ -110,5 +111,10 @@ std::vector<std::string> SessionManager::list() const {
     for (const auto &[id, session] : sessions)
         ids.insert(id);
 
-    return {ids.begin(), ids.end()};
+    // Sort list of chats from lastest updated to oldest
+    std::vector<std::string> result(ids.begin(), ids.end());
+    std::sort(result.begin(), result.end(), [this](const std::string &a, const std::string &b) {
+        return get(a).updated_at > get(b).updated_at;
+    });
+    return result;
 }

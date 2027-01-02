@@ -8,46 +8,132 @@
 
         <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
         <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
-        <script src="/static/app.js" defer></script>
-
+        <script type="module" src="/static/js/app.js"></script>
+        <!-- <script src="/static/js/app.js" defer></script> -->
     </head>
+
     <body>
-        <main class="app-container">
+        <div class="app-shell">
 
-            <aside class="sidebar">
-                <header class="sidebar-header">
-                    <h1>Smith</h1>
-                    <button id="new-chat-button">+ New chat</button>
-                </header>
+            <header class="topbar">
+                <button id="home-button" class="brand-button">Smith</button>
 
-                <div class="sidebar-section">
-                    <h2>Conversations</h2>
-                    <div id="session-list" class="session-list"</div>
-                </div> 
-            </aside>
+                <nav class="main-navigation">
+                    <button class="nav-button active" data-section="chat">Chat</button>
+                    <button class="nav-button" data-section="projects">Projects</button>
+                    <button class="nav-button" data-section="settings">Settings</button>
+                </nav>
+            </header>
 
-            <section class="chat-container">
-                <header class="chat-header">
-                    <h2 id="chat-title">New conversation</h2>
-                    <span>LLM Agent</span>
-                </header>
+            <main class="app-container">
 
-                <section id="messages" class="messages">
-                    <!-- <div class="message assistant"> -->
-                    <!-- Hello. I'm Smith. How can I help? -->
-                    <!-- </div> -->
+                <aside class="sidebar">
+
+                    <header class="sidebar-header">
+                        <h2 id="sidebar-title">Conversations</h2>
+                        <button id="new-chat-button">+ New chat</button>
+                    </header>
+
+                    <div class="sidebar-section">
+
+                        <div id="chat-sidebar" class="sidebar-view">
+                            <div id="session-list" class="session-list"></div>
+                        </div>
+
+                        <div id="projects-sidebar" class="sidebar-view" hidden>
+                        </div>
+
+                        <div id="settings-sidebar" class="sidebar-view" hidden>
+                            <div class="settings-navigation">
+                                <button class="settings-nav-button active"
+                                        data-settings-page="general">
+                                    General
+                                </button>
+
+                                <button class="settings-nav-button"
+                                        data-settings-page="providers">
+                                    Providers
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                </aside>
+
+                <section class="workspace">
+
+                    <!-- Home -->
+                    <section id="home-view" class="main-view" hidden>
+                        <h2>Welcome to Smith</h2>
+                    </section>
+
+                    <!-- Chat -->
+                    <section id="chat-view" class="main-view chat-container">
+
+                        <header class="chat-header">
+                            <h2 id="chat-title">New conversation</h2>
+                            <span id="current-model">LLM Agent</span>
+                        </header>
+
+                        <section id="messages" class="messages">
+                        </section>
+
+                        <form id="chat-form" class="chat-input">
+                            <textarea id="message-input" placeholder="Message Smith..." rows="1"></textarea>
+
+                            <div class="chat-controls">
+                                <select id="model-select" aria-label="Select model" disabled></select>
+                                <button type="submit" id="send-button">Send</button>
+                            </div>
+                        </form>
+
+                    </section>
+
+                    <!-- Projects -->
+                    <section id="projects-view" class="main-view" hidden>
+                        <h2>Projects</h2>
+                    </section>
+
+                    <!-- Settings -->
+                    <section id="settings-view" class="main-view" hidden>
+
+                        <section id="general-settings" class="settings-page">
+                            <h2>General</h2>
+                        </section>
+
+                        <!-- Provider settings --> 
+                        <section id="provider-settings" class="settings-page" hidden>
+                            <h2>Providers</h2>
+                            <div id="provider-list"></div>
+
+                            <div id="provider-modal" class="modal-overlay" hidden>
+                                <div class="modal">
+                                    <div class="modal-header">
+                                        <h2 id="provider-modal-title">Configure provider</h2>
+                                        <button type="button" id="provider-modal-close">&times;</button>
+                                    </div>
+
+                                    <form id="provider-form">
+                                        <div id="provider-form-fields"></div>
+
+                                        <label class="provider-enabled">
+                                            <input type="checkbox" id="provider-enabled" checked>
+                                            Enabled
+                                        </label>
+
+                                        <div class="modal-actions">
+                                            <button type="button" id="provider-cancel">Cancel</button>
+                                            <button type="submit" class="provider-action">Connect</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </section>
+
+                    </section>
+
                 </section>
-
-                <form id="chat-form" class="chat-input">
-                    <textarea
-                            id="message-input"
-                            placeholder="Message Smith..."
-                            rows="1"
-                            required></textarea>
-
-                    <button type="submit" id="send-button">Send</button>
-                </form>
-            </section>
-        </main>
+            </main>
+        </div>
     </body>
 </html>

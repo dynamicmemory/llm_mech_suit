@@ -46,7 +46,12 @@ ProviderConfig ProviderManager::get_provider_config(const std::string &name) con
         if (config.name == name)
             return config;
 
-    throw std::runtime_error("Provider configuration not found: " + name);
+    ProviderConfig config;
+    config.name = name;
+    config.enabled = true;
+    config.settings = catalog.default_settings(name);
+
+    return config;
 }
 
 
@@ -81,4 +86,14 @@ void ProviderManager::refresh_models() {
 
 std::vector<ModelInfo> ProviderManager::list_models() const {
     return models;
+}
+
+std::unique_ptr<ChatModel> ProviderManager::create_model(const std::string &provider,
+                                                         const std::string &model_id) {
+    Provider *instance = registry.get_provider(provider);
+
+    if (!instance)
+        throw std::runtime_error("Provider not connected: " + provider);
+
+    return instance->create_model(model_id);
 }

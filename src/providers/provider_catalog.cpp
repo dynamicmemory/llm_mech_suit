@@ -15,3 +15,11 @@ std::unique_ptr<Provider> ProviderCatalog::create_provider(const std::string &na
     }
     throw std::runtime_error("unsupported provider: " + name);
 }
+
+/* Provides the default settings for a supported provider */
+Json ProviderCatalog::default_settings(const std::string &name) const {
+    if (name == "ollama") 
+        return { {"endpoint", "http://localhost:11434/"} };
+
+    throw std::runtime_error("unsupported provider: " + name);
+}

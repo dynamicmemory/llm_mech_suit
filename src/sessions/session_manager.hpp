@@ -12,7 +12,7 @@ public:
     Session &get(const std::string &session_id);
     Session &get_or_create(const std::string &session_id);
     void save(const std::string &session_id);
-    std::vector<std::string> list() const;
+    std::vector<std::string> list();
     void remove(const std::string &session_id);
 
 private: 
